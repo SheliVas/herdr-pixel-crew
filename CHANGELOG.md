@@ -3,6 +3,16 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.1] - 2026-12-01
+
+### Changed
+- **Top Tab Bar redesign ("Linear x Pixel")**: a minimalist, flat tab bar with a 16px head-only mascot icon, a single 6px status dot (working, permission, question or stuck; done and idle stay silent), and zero underlines. Blocked tabs tint their label instead of drawing badges.
+- **Boilerplate-stripped titles**: auto tab titles lose `Read AGENTS.md, .agents/...` openers, slash commands and filler such as `Can you`, `Please`, `I want to`, `Help me`, `Act as` and a leading `my`, then cap at about 22 characters on a word boundary. Names you set are only word-trimmed. `telemetry.py` and `data.js` share the same rules.
+- **Crisp hover tooltips**: 2-3 short lines (title, `model · ctx% · mood`, and the active step such as `4/6 · Edit orders.ts`), each capped at 44 characters. The raw prompt is available as `title_raw` from `telemetry.py`.
+
+### Added
+- `sprites/heads/`: 9 cropped 16px head icons, one per mascot, used by the Top Tab Bar.
+
 ## [1.1.0] - 2026-12-01
 
 ### Added

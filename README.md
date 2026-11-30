@@ -15,7 +15,7 @@
   <img alt="7 live moods" src="https://img.shields.io/badge/moods-7%20live-ff4fd8?style=flat-square">
   <img alt="100% local" src="https://img.shields.io/badge/100%25-local-34d399?style=flat-square">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-c4b5fd?style=flat-square">
-  <img alt="version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-f5c451?style=flat-square">
+  <img alt="version 1.1.1" src="https://img.shields.io/badge/version-1.1.1-f5c451?style=flat-square">
 </p>
 
 <p align="center">
@@ -144,13 +144,13 @@ Detection is plain code, with no LLM involved, and runs only for agents that are
 
 | # | Surface | What you get |
 |---|---|---|
-| 1 | **Top Tab Bar** *(new in 1.1)* | Each tab shows its agent's mascot, mood badge and a readable auto-title. Hover for model, context %, current task and folder. |
+| 1 | **Top Tab Bar** *(new in 1.1)* | Minimal Linear-style tabs: a 16px mascot head, a short readable title and one 6px status dot when something needs attention. Hover for a crisp 2-3 line tooltip (title, model · context % · mood, current step). |
 | 2 | **Mission Control Rail** | Machine › Workspace › Agent, drawn as pixel rooms: a studio desk for your Mac, blinking racks for servers, a forge for dev boxes and a portal for cloud VMs. Rooms fold. |
 | 3 | **Agent Inspector** | A mission card (model, effort, skills, current tool, progress chain), the agent's **Running Tasks**, per-session **Usage**, and a **System Map** that lights up the parts of your stack the agent is touching. |
 | 4 | **Kanban Strip + Total Usage Pill** | Live crew counters by mood, a Kanban Board button, and a pill with today's tokens, cache % and weekly quota. |
 | 5 | **Overlay screens** | An expandable **Kanban Board** (compact cards, or *Expand all*) and the **Total Usage Hub** with its **Insights** podium. |
 
-**How smart titles work.** A tab keeps its name unless the name says nothing: digits only, `tab N`, a terminal id such as `t41 · my-folder`, or just the workspace folder. In those cases Pixel Crew uses the session's own title: Claude Code's custom or AI title if it exists, otherwise the first real prompt, with tags and slash commands removed and trimmed to 32 characters. Names you set yourself are never replaced.
+**How smart titles work.** A tab keeps its name unless the name says nothing: digits only, `tab N`, a terminal id such as `t41 · my-folder`, or just the workspace folder. In those cases Pixel Crew uses the session's own title: Claude Code's custom or AI title if it exists, otherwise the first real prompt, with tags, slash commands and prompt boilerplate (`Read AGENTS.md, ...`, `Can you`, `Please`, `Help me`) removed and trimmed to about 22 characters on a word boundary. Names you set yourself are never replaced.
 
 ## Use only the parts you want
 
@@ -293,7 +293,7 @@ mod/pixel-crew/
 ├── sysmap.js       loads sysmap.json, infers Touched / Planned nodes (pure regex, no LLM)
 ├── sysmap.json     your System Map
 ├── telemetry.py    read-only usage + session-title reader (stdlib only)
-└── sprites/        9 × 21 animation frames + 9 cutouts, 7 mood badges, 22 cache rings
+└── sprites/        9 × 21 animation frames + 9 cutouts + 9 head icons, 7 mood badges, 22 cache rings
 ```
 
 One poller runs `telemetry.py` and shares its result with every surface, so adding more surfaces doesn't add more polling.

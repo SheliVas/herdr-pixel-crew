@@ -13,7 +13,7 @@ import {
 } from "herdr";
 import {
   MODE_KEY, SEL_KEY, LABS, LAB_SHORT, MOODS, NEEDS_YOU, GOLD, demoCrew, liveCrew, sortCrew,
-  classifyBlocked, ctxColor, cacheColor, fmtTok, isStuck, MOOD_RANK, MOD, displayName,
+  classifyBlocked, ctxColor, cacheColor, fmtTok, isStuck, MOOD_RANK, MOD, displayName, tidyTitle,
 } from "./data.js";
 import { sysMap, loadSysMap, sysMapFor, nodeState, strongest } from "./sysmap.js";
 import { TOTALS_KEY, pollTotals, usagePill, usageHub, setTabPref } from "./usage.js";
@@ -74,6 +74,10 @@ const avatarText = (name) => /^\p{Extended_Pictographic}️?/u.exec(name ?? "")?
 
 // Top tab bar palette (Pixel Crew dark).
 const TB = { bg: "#100e1a", tab: "#181528", line: "#2a2445", hover: "#221d38", tile: "#221d38", ink: "#ece9ff", muted: "#9a93bd", dim: "#6f6893", accent: "#8b7cf6" };
+// Option A status channel: one 6px dot; only the 4 attention moods get one. Tints colour blocked labels.
+const TB_DOT = { working: "#00d8ff", permission: "#ff9e3b", question: "#ff4fd8", stuck: "#f43f5e" };
+const TB_TINT = { permission: "#f5b971", question: "#f0abfc" };
+const HEADS = new Set(["opus_cyber", "sonnet_4", "haiku_3", "fable_2", "gemini_neon", "gemini_carbon", "gemini_hydrogen", "grok_a", "opencode"]);
 const TB_PANELS_KEY = "pixel_crew.topbar.panels.v1"; // localStorage: space id -> open side panel
 const trunc = (s, n) => { const a = [...String(s ?? "")]; return a.length > n ? `${a.slice(0, n - 1).join("").trimEnd()}…` : a.join(""); };
 function findNode(node, id) {
@@ -425,6 +429,7 @@ export default class PixelCrew extends View {
     try { localStorage.setItem(TB_PANELS_KEY, JSON.stringify(this.tbPanels)); } catch {}
   }
 
+  // Option A "Linear x Pixel": flat quiet tabs. One 16px head, one 6px status dot, nothing else.
   tbItem(tab, i, ctx) {
     const { space, shown, active, crewByTab, telemAll } = ctx;
     const c = crewByTab.get(tab.id) ?? null;
@@ -437,38 +442,43 @@ export default class PixelCrew extends View {
       const raw = tab.named ? tab.name : prog?.name ?? "Terminal";
       name = displayName({ name: raw, named: tab.named }, null, folders) || raw;
     }
-    const label = trunc(tab.zoomed ? `${name} Z` : name, 26);
-    const mood = c?.mood ?? (tab.status === "working" ? "working" : tab.status === "done" ? "done" : tab.status === "blocked" ? "permission" : null);
-    const accent = mood ? MOODS[mood]?.color ?? TB.accent : TB.accent;
+    // Chosen names are only word-trimmed; auto names also lose prompt boilerplate ("Read AGENTS.md...", "Can you"...).
+    const label = (tidyTitle(name, 22, !tab.named) || tidyTitle(name, 22, false)) + (tab.zoomed ? " Z" : "");
+    const mood = c?.mood ?? (tab.status === "working" ? "working" : tab.status === "blocked" ? "permission" : null);
     const hovered = this.tbHover === tab.id;
     const tm = c ? telemAll?.[c.address] : null;
+    const dotCol = TB_DOT[mood] ?? null; // done / idle / stopped: no dot at all (silence = calm)
+    const tint = TB_TINT[mood] ?? null;
+    // Compact Linear-style tooltip: title / "model · ctx · mood" / optional active step. Every line <= 44 chars.
+    const cap = (t, n = 44) => { t = String(t ?? "").replace(/\s+/g, " ").trim(); return t.length > n ? `${t.slice(0, n - 1).trimEnd()}…` : t; };
+    const tipModel = c ? c.model : prog?.name;
+    const tipMood = c ? MOODS[c.mood]?.label ?? c.mood : null;
+    const tipSteps = c?.tasks?.filter((t) => t.kind === "step") ?? [];
+    const tipActive = c?.tasks?.find((t) => t.status === "in_progress");
+    const tipStep = tipActive?.title
+      ? (tipSteps.length ? `${tipSteps.filter((t) => t.status === "done").length + 1}/${tipSteps.length} · ` : "") + tipActive.title
+      : null;
     const tipText = [
-      `${name}${c ? ` — ${MOODS[c.mood]?.label ?? c.mood}` : ""}`,
-      `Tab name: ${tab.name}${tab.named ? "" : " (auto)"}`,
-      `Terminal: ${c?.address ?? lead?.terminal ?? "—"}`,
-      `Model: ${c ? `${c.model}${c.effort ? ` · ${c.effort}` : ""}` : prog?.name ?? "—"}`,
-      `Context: ${c?.ctx != null ? `${c.ctx.toFixed(0)}%` : "—"}`,
-      `Session: ${tm?.title ?? "—"}`,
-      `Task: ${c?.tasks?.find((t) => t.status === "in_progress")?.title ?? c?.tool ?? "—"}`,
-      `Folder: ${lead?.cwd ?? space.folder ?? "—"}`,
-    ].join("\n");
+      cap(label.replace(/ Z$/, "")),
+      cap([tipModel, c?.ctx != null ? `${Math.round(c.ctx)}% ctx` : null, tipMood].filter(Boolean).join(" · ")),
+      tipStep ? cap(tipStep) : null,
+    ].filter(Boolean).join("\n");
     const stop = (_e, cx) => cx.stop_propagation();
+    const op = tab.active ? 1 : 0.65;
     const icon = c
-      ? div().flex_none().relative().size(24)
-        .child(mascot(c, 22, { pip: false }))
-        .when(!!c.mood, (el) => el.child(image(`${MOD}/sprites/badges/${c.mood}.png`).absolute().right(-4).bottom(-2).size(14)
-          .when(c.mood === "working", (b) => b.loop("opacity", { from: 0.55, to: 1, period: 1800 }))
-          .when(NEEDS_YOU(c.mood) || c.mood === "stuck", (b) => b.loop("opacity", { from: 0.4, to: 1, period: 900 }))))
-      : div().flex_none().size(22).flex().items_center().justify_center().rounded(5).bg(TB.tile)
-        .child(prog?.icon
-          ? (prog.tint ? svg(prog.icon).size(14).text_color(tab.active ? TB.ink : TB.muted) : image(prog.icon).size(14))
-          : div().text_size(11).font_family(PIXEL).text_color(TB.muted).child(">_"));
-    return h_flex().id(`tb-${tab.id}`).relative().h(32).pl(6).pr(hovered || tab.active ? 4 : 10).gap(8).items_center().flex_none()
-      .rounded_t(6).text_size(12.5)
+      ? (HEADS.has(c.key)
+        ? image(`${MOD}/sprites/heads/${c.key}.png`).flex_none().size(16).opacity(op)
+        : div().flex_none().size(16).opacity(op).child(mascot(c, 16, { pip: false })))
+      : prog?.icon && prog.tint === undefined
+        ? image(prog.icon).flex_none().size(14).opacity(op)
+        : div().flex_none().text_size(11).font_family(PIXEL).text_color(TB.dim).opacity(op).child(">_");
+    return h_flex().id(`tb-${tab.id}`).h(28).px(10).gap(6).items_center().flex_none().rounded(6).text_size(12.5)
       .when(i <= active, (el) => el.on_size_change((_s, cx) => { this.tbScroll.scroll_to_item(active); cx.notify(); }))
-      .bg(tab.active ? TB.tab : TB.bg).border_1().border_color(tab.active ? TB.line : TB.bg)
-      .text_color(tab.active ? TB.ink : TB.muted)
-      .hover((st) => st.bg(TB.tab).text_color(TB.ink))
+      .border_1().border_color(tab.active ? "#ffffff1f" : "#ffffff00")
+      .when(tab.active, (el) => el.bg("#ffffff12").font_medium())
+      .text_color(tab.active ? "#f3f4f6" : "#8b949e")
+      .when(!!tint, (el) => el.text_color(tint))
+      .hover((st) => st.bg("#ffffff08"))
       .tooltip(tipText)
       .on_hover((h, cx) => { const v = h ? tab.id : this.tbHover === tab.id ? null : this.tbHover; if (v !== this.tbHover) { this.tbHover = v; cx.notify(); } })
       .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.tbPressed = i; if (e.click_count === 2) run("tab.rename", { id: tab.id }); })
@@ -479,13 +489,13 @@ export default class PixelCrew extends View {
       })
       .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } }); })
       .child(icon)
-      .child(div().max_w(190).truncate().when(tab.active, (el) => el.font_semibold()).child(label))
-      .when(hovered || tab.active, (el) => el.child(div().id(`tbx-${tab.id}`).flex_none().size(18).flex().items_center().justify_center().rounded(4)
-        .text_size(13).text_color(TB.dim).hover((st) => st.bg(TB.hover).text_color(TB.ink))
+      .child(div().max_w(190).truncate().child(label))
+      .when(!!dotCol, (el) => el.child(div().flex_none().size(6).rounded_full().bg(dotCol)
+        .when(mood === "working", (d) => d.loop("opacity", { from: 0.45, to: 1, period: 1400 }))))
+      .when(hovered || tab.active, (el) => el.child(div().id(`tbx-${tab.id}`).flex_none().size(16).flex().items_center().justify_center().rounded(4)
+        .text_size(13).text_color("#8b949e").hover((st) => st.bg("#ffffff14").text_color("#f3f4f6"))
         .tooltip("Close tab").on_mouse_down("left", stop)
-        .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: tab.id }); }).child("×")))
-      .when(tab.active || (mood && mood !== "idle"), (el) => el.child(div().absolute().left(8).right(8).bottom(0)
-        .h(tab.active ? 2 : 1).rounded_t(1).bg(tab.active ? accent : a8(accent, "88"))));
+        .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: tab.id }); }).child("×")));
   }
 
   topbar(list) {
@@ -525,14 +535,14 @@ export default class PixelCrew extends View {
         }).child(svg(icon).size(14)).child(label);
     };
     const ctx = { space, shown, active, crewByTab, telemAll: shared(TELEM_KEY)?.agents ?? null };
-    return h_flex().id("tb-root").size_full().min_w(0).pr(10).pl(lightsPad).gap(4).items_end().bg(TB.bg)
+    return h_flex().id("tb-root").size_full().min_w(0).pr(10).pl(lightsPad).gap(4).items_center().bg(TB.bg)
       .border_b_1().border_color(TB.line)
       .on_mouse_up("left", () => { this.tbPressed = null; })
       .on_scroll_wheel((e) => this.tbWheel(e))
-      .child(h_flex().id("tb-scroll").flex_1().min_w(0).h_full().items_end().gap(2).overflow_x_scroll().track_scroll(this.tbScroll)
+      .child(h_flex().id("tb-scroll").flex_1().min_w(0).h_full().items_center().gap(4).overflow_x_scroll().track_scroll(this.tbScroll)
         .on_size_change((_s, cx) => { if (active >= 0) { this.tbScroll.scroll_to_item(active); cx.notify(); } })
         .children(shown.map((tab, i) => this.tbItem(tab, i, ctx)))
-        .child(div().h(32).flex().items_center().flex_none()
+        .child(div().h(28).flex().items_center().flex_none()
           .child(iconBtn("tb-new", "+", `New tab in ${space?.name ?? "space"}`, () => run("tab.new", space ? { space: space.id } : {})))))
       .child(h_flex().h_full().flex_none().gap(3).items_center()
         .when(enabled.includes("files"), (el) => el.child(panelBtn("files", "Files", "mods/files/file.svg")))

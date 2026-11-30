@@ -199,6 +199,33 @@ export function isAutoName(name, folders = []) {
   if (/^t(?=[a-z0-9]*\d)[a-z0-9]{1,8}\s*·/i.test(n)) return true; // "t41 · folder" (terminal id prefix)
   return folders.some((f) => f && base(f).toLowerCase() === n.toLowerCase());
 }
+
+// Deterministic tab titles: strips prompt boilerplate ("Read AGENTS.md, .agents/...", "/goal", "Can you",
+// "Please", "I want to", "Help me", "Act as", leading "my"...), collapses whitespace and caps at ~22 chars
+// on a word boundary (no mid-word cuts). Mirrors telemetry.py clean_title; the raw text stays in the tooltip.
+const T_FILE = "(?:@?[\\w./~-]*\\.(?:md|mdx|txt|json|ya?ml|toml)\\b|@?\\.?agents/\\S*|@\\S+)";
+const T_READ = new RegExp(`^(?:read|open|load|see|check|review)\\s+(?:the\\s+)?${T_FILE}(?:[\\s,;]*(?:and\\s+|&\\s*)?${T_FILE})*[\\s,.:;-]*`, "i");
+const T_FILEONLY = new RegExp(`^${T_FILE}[\\s,.:;-]*`, "i");
+const T_LEAD = /^(?:(?:can|could|would|will)\s+you(?:\s+please)?|please|pls|kindly|i\s+(?:want|need|would\s+like|'d\s+like|wanna)\s+(?:you\s+)?to|i'd\s+like\s+to|help\s+me(?:\s+to)?|act\s+as(?:\s+(?:a|an|the))?|let'?s|and(?:\s+then)?|then|my|the|so|ok(?:ay)?|hey|hi)\b[\s,.:;-]*/i;
+export function tidyTitle(raw, n = 22, strip = true) {
+  let t = String(raw ?? "").replace(/\s+/g, " ").trim();
+  if (strip) {
+    for (let i = 0; i < 8; i++) {
+      const u = t.replace(T_READ, "").replace(T_FILEONLY, "").replace(/^\/[\w:-]+\s*/, "").replace(T_LEAD, "").replace(/^[\s>*#\-`"',.:;]+/, "");
+      if (u === t) break;
+      t = u;
+    }
+    t = t.replace(/^[\s.:;,-]+|[\s.:;,-]+$/g, "");
+    if (t) t = t[0].toUpperCase() + t.slice(1);
+  }
+  const chars = [...t];
+  if (chars.length <= n) return t;
+  const head = chars.slice(0, n + 1).join("");
+  let cut = head.includes(" ") ? head.slice(0, head.lastIndexOf(" ")) : chars.slice(0, n).join("");
+  if ([...cut].length < n * 0.5) cut = chars.slice(0, n).join("");
+  cut = cut.replace(/(?:\s+(?:the|a|an|and|or|of|to|for|in|on|with|at|by|my|then))+$/i, "").replace(/[\s,.;:\-/(]+$/, "");
+  return `${cut}…`;
+}
 // tab: { name, named? }, telem: telemetry.py session ({ title }) or null,
 // folders: workspace names/paths the tab lives in (space name, space folder, pane cwd).
 export function displayName(tab, telem, folders = []) {
@@ -239,7 +266,7 @@ export function liveCrew({ agents, terminals, spaces, telem, blockedKind, stuckM
       use: tm ? { in: tm.tokens.in, out: tm.tokens.out, cr: tm.tokens.cr, cw: tm.tokens.cw } : null,
       skills: [], tool: tm?.tool ?? (clean(a.title) || null),
       purpose: [s?.name ?? a.space_name, tabLabel || a.tab_name].filter(Boolean).join(" / "),
-      rawTab: a.tab_name, title: telem?.[a.address]?.title ?? null, tabId: a.tab,
+      rawTab: a.tab_name, title: telem?.[a.address]?.title ?? null, titleRaw: telem?.[a.address]?.title_raw ?? null, tabId: a.tab,
       tasks, ...stepsFrom(tasks),
       cache: tm?.cache ?? null,
       tokens: tm?.tokens?.total ?? null, billing,
