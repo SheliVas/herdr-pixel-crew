@@ -3,6 +3,18 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] - 2026-12-01
+
+### Added
+- **Pixel Crew Top Tab Bar** (`surface: "topbar"`): replaces Herdr's `tabs` block with mascot and mood-badge tabs, mood-colored underlines, rich hover tooltips (model, context %, session title, current task, folder), double-click rename, drag to reorder, right-click menu, scroll-wheel switching, and Files and Changes buttons that remember their state per workspace. The shipped `pixel-crew` layout now uses it.
+- **Smart auto-readable titles**: tabs with names that say nothing (`2`, `tab 5`, `t41 · folder`, or just the workspace folder) show the session's own title. The title is Claude Code's custom or AI title, or the first real prompt, cleaned up and trimmed to 32 characters. Names you set are never replaced.
+- `telemetry.py` now reports a cleaned `title` for each Claude Code and Antigravity session (still stdlib-only and read-only).
+- Polling surfaces share their permission, question and stuck classification, so the topbar shows the same moods without reading screens itself.
+- `docs/media/`: an animated crest, 9 animated mascot GIFs, a 7-moods guide and a cockpit schematic, all generated from the sprite pack by `tools/make_media.py`.
+
+### Changed
+- README rebuilt around the new visuals: quick-jump navigation, an animated 3x3 crew table, the 3-rule `STUCK` detector, a cockpit tour, collapsible mix-and-match snippets (now including the topbar), and the usage-truth rules.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

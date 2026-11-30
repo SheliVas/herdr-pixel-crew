@@ -152,6 +152,26 @@ def _mtime(f):
         return None
 
 
+# Readable session title: strips <USER_REQUEST>/<tag> wrappers, leading quote marks and slash
+# commands (/goal ...), collapses whitespace, capitalizes the first letter and trims to `n` chars.
+RE_TAG = re.compile(r"</?[A-Za-z_][\w-]*(?:\s[^>]*)?>")
+def clean_title(s, n=32):
+    if not isinstance(s, str):
+        return None
+    for line in RE_TAG.sub("\n", s).splitlines():
+        t = re.sub(r"^[\s>*#\-`\"']+", "", line)
+        t = re.sub(r"^/[\w:-]+\s*", "", t)
+        t = re.sub(r"\s+", " ", t).strip(" .:;-")
+        if len(t) < 3 or not re.search(r"[A-Za-z\u0590-\u05FF]", t):
+            continue
+        t = t[0].upper() + t[1:]
+        if len(t) > n:
+            cut = t[:n].rsplit(" ", 1)[0]
+            t = (cut if len(cut) >= n * 0.6 else t[:n]).rstrip(" ,.;:-") + "…"
+        return t
+    return None
+
+
 def agy_session(uuid):
     f = os.path.join(AGY, "brain", uuid, ".system_generated", "logs", "transcript.jsonl")
     if not os.path.exists(f):
@@ -163,10 +183,16 @@ def agy_session(uuid):
     plan = None          # latest update_steps checklist
     pending = []         # tool calls of the latest model turn still waiting for their GENERIC result
     bg = {}              # background task id -> tool task (RUNNING result since the last user input)
+    title = None         # first clean USER_INPUT line
     with open(f, "rb") as fh:
         for raw in fh:
             if b'"USER_INPUT"' in raw:
                 pending, bg = [], {}
+                if title is None:
+                    try:
+                        title = clean_title(str(json.loads(raw).get("content") or ""))
+                    except Exception:
+                        pass
                 continue
             if b'"GENERIC"' in raw:  # one result row per tool call, in call order
                 try:
@@ -213,11 +239,11 @@ def agy_session(uuid):
                 if t.get("name"):
                     tool = t["name"]
     if not last:
-        return {"source": "antigravity", "uuid": uuid, "transcript": f, "steps": 0}
+        return {"source": "antigravity", "uuid": uuid, "transcript": f, "steps": 0, "title": title}
     name, effort, key = gemini_name(last.get("model"))
     prompt = int(last.get("input_tokens") or 0) + int(last.get("cache_read_tokens") or 0)
     return {
-        "source": "antigravity", "uuid": uuid, "transcript": f, "steps": steps,
+        "source": "antigravity", "uuid": uuid, "transcript": f, "steps": steps, "title": title,
         "model_id": last.get("model"), "model": name, "effort": effort, "key": key,
         "ctx": pct(prompt, GEMINI_WINDOW), "ctx_tokens": prompt, "ctx_max": GEMINI_WINDOW,
         "cache": pct(s_cr, s_in + s_cr),
@@ -269,8 +295,25 @@ def claude_session(pid):
     todos = None            # latest TodoWrite list
     tasks = {}              # TaskCreate/TaskUpdate state: id -> task (ids are sequential per session)
     calls = {}              # tool_use id -> in-flight task (popped when its tool_result arrives)
+    named = prompt1 = None  # latest customTitle/aiTitle (custom wins), first clean user prompt
+    custom = False
     with open(f, "rb") as fh:
         for raw in fh:
+            if b'Title":"' in raw and (b'"customTitle"' in raw or b'"aiTitle"' in raw):
+                for m in RE_TITLE2.finditer(raw):
+                    is_custom = m.group(1) == b"customTitle"
+                    if is_custom or not custom:
+                        named, custom = clean_title(_unesc(m.group(2))) or named, custom or is_custom
+                continue
+            if prompt1 is None and b'"type":"user"' in raw and b'"tool_result"' not in raw and b'"isMeta":true' not in raw:
+                try:
+                    c = (json.loads(raw).get("message") or {}).get("content")
+                    if isinstance(c, list):
+                        c = next((x.get("text") for x in c if isinstance(x, dict) and x.get("type") == "text"), None)
+                    if isinstance(c, str) and not c.lstrip().startswith(("<command", "<local-command", "Caveat:")):
+                        prompt1 = clean_title(c)
+                except Exception:
+                    pass
             if b'"tool_result"' in raw:
                 for m in RE_TUID.finditer(raw):
                     calls.pop(m.group(1).decode(), None)
@@ -315,7 +358,7 @@ def claude_session(pid):
                     if c.get("id") and tool not in ("TodoWrite", "TaskCreate", "TaskUpdate", "TaskList", "TaskGet"):
                         calls[c["id"]] = _tool_task(tool, inp)
     if not order:
-        return {"source": "claude", "session": sid, "transcript": f, "messages": 0}
+        return {"source": "claude", "session": sid, "transcript": f, "messages": 0, "title": named or prompt1}
     t_in = t_out = t_cr = t_cw = 0
     for mid in order:
         u = seen[mid][1]
@@ -329,6 +372,7 @@ def claude_session(pid):
     name, key = claude_name(model_id)
     return {
         "source": "claude", "session": sid, "match": how, "transcript": f, "messages": len(order),
+        "title": named or prompt1,
         "model_id": model_id, "model": name, "key": key,
         "ctx": pct(prompt, window), "ctx_tokens": prompt, "ctx_max": window,
         "cache": pct(t_cr, t_in + t_cr + t_cw),
@@ -383,6 +427,7 @@ RE_MODEL = re.compile(rb'"model":"([^"]{1,80})"')
 RE_MSGID = re.compile(rb'"id":"(msg_[^"]{1,80})"')
 RE_TS = re.compile(rb'"timestamp":"(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)')
 RE_TITLE = re.compile(rb'"(?:customTitle|aiTitle)":"((?:[^"\\]|\\.){1,160})"')
+RE_TITLE2 = re.compile(rb'"(customTitle|aiTitle)":"((?:[^"\\]|\\.){1,160})"')
 RE_CWD = re.compile(rb'"cwd":"((?:[^"\\]|\\.){1,300})"')
 
 

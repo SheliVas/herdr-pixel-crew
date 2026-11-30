@@ -189,12 +189,32 @@ function argvInfo(term) {
 }
 const clean = (s) => (s ?? "").replace(/^[^\p{L}\p{N}[(]+/u, "").trim();
 
+// ---- Smart auto-readable names ----
+// Herdr/agent auto-names ("2", "tab 5", "t41 · my-project", or the bare workspace folder)
+// say nothing; a session title from telemetry.py does. Names the person chose always win.
+const base = (p) => String(p ?? "").replace(/[\\/]+$/, "").split(/[\\/]/).pop();
+export function isAutoName(name, folders = []) {
+  const n = String(name ?? "").trim();
+  if (!n || /^\d+$/.test(n) || /^tab\s+\d+$/i.test(n)) return true;
+  if (/^t(?=[a-z0-9]*\d)[a-z0-9]{1,8}\s*·/i.test(n)) return true; // "t41 · folder" (terminal id prefix)
+  return folders.some((f) => f && base(f).toLowerCase() === n.toLowerCase());
+}
+// tab: { name, named? }, telem: telemetry.py session ({ title }) or null,
+// folders: workspace names/paths the tab lives in (space name, space folder, pane cwd).
+export function displayName(tab, telem, folders = []) {
+  const name = String(tab?.name ?? "").trim();
+  const title = typeof telem?.title === "string" ? telem.title.trim() : "";
+  if (title && (tab?.named === false || isAutoName(name, folders))) return title;
+  return name;
+}
+
 // blockedKind: address -> "permission" | "question" (from the screen text, see main.js)
 // stuckMap: address -> true when main.js's 3-rule detector flags a *working* agent (see pollStuck)
 // telem: address -> telemetry.py session result (real model, ctx %, cache %, tokens, last tool) or null
 export function liveCrew({ agents, terminals, spaces, telem, blockedKind, stuckMap }) {
   const terms = new Map(terminals.map((t) => [t.address, t]));
   const sp = new Map(spaces.map((s) => [s.id, s]));
+  const tabs = new Map(spaces.flatMap((s) => (s.tabs ?? []).map((tb) => [tb.id, tb])));
   return agents.map((a) => {
     const t = terms.get(a.address);
     const av = argvInfo(t);
@@ -207,7 +227,9 @@ export function liveCrew({ agents, terminals, spaces, telem, blockedKind, stuckM
     if (mood === "working" && stuckMap?.[a.address]) mood = "stuck";
     if (t && t.state && !/run|live|alive/i.test(String(t.state))) mood = "stopped";
     const s = sp.get(a.space);
-    const name = clean(a.pane_name) || clean(a.tab_name) || a.program?.name || a.app || "agent";
+    const tab = tabs.get(a.tab) ?? { name: a.tab_name, named: true };
+    const tabLabel = clean(displayName(tab, telem?.[a.address], [s?.name, s?.folder, a.space_name]));
+    const name = clean(a.pane_name) || tabLabel || a.program?.name || a.app || "agent";
     const tasks = liveTasks(a, tm ?? telem?.[a.address], mood, terminals);
     const billing = key === "fable_2" ? "fable" : /^gemini/.test(key) ? "gemini" : key === "grok_a" ? "grok" : key === "opencode" ? "byok" : "ultra";
     return {
@@ -216,7 +238,8 @@ export function liveCrew({ agents, terminals, spaces, telem, blockedKind, stuckM
       mood, ctx: tm?.ctx ?? null, ctxMax: tm?.ctx_max ?? null,
       use: tm ? { in: tm.tokens.in, out: tm.tokens.out, cr: tm.tokens.cr, cw: tm.tokens.cw } : null,
       skills: [], tool: tm?.tool ?? (clean(a.title) || null),
-      purpose: [s?.name ?? a.space_name, a.tab_name].filter(Boolean).join(" / "),
+      purpose: [s?.name ?? a.space_name, tabLabel || a.tab_name].filter(Boolean).join(" / "),
+      rawTab: a.tab_name, title: telem?.[a.address]?.title ?? null, tabId: a.tab,
       tasks, ...stepsFrom(tasks),
       cache: tm?.cache ?? null,
       tokens: tm?.tokens?.total ?? null, billing,

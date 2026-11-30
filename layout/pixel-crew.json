@@ -84,7 +84,13 @@
           },
           "window_drag": true,
           "content": {
-            "mod": "tabs"
+            "mod": "pixel-crew",
+            "props": {
+              "layoutName": "pixel-crew",
+              "overlayVariant": "kanban",
+              "surface": "topbar",
+              "clean": true
+            }
           }
         },
         {

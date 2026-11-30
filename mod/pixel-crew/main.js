@@ -5,15 +5,15 @@
 // Runtime: no file writes, no setTimeout, no cross-mod imports. The only process call is
 // `hc read` on *blocked* live agents (permission vs question), from a gentle timer, never in check mode.
 
-import { View, div } from "gpui-kit";
-import { v_flex, h_flex } from "gpui-base";
+import { View, div, svg, image } from "gpui-kit";
+import { v_flex, h_flex, ScrollHandle } from "gpui-base";
 import {
   agents, terminals, spaces, machines, run, props, shared, setShared, openOverlay, closeOverlay, hc, checking,
-  settings, window as hostWindow, exec, appHome, nextCommand,
+  settings, window as hostWindow, exec, appHome, nextCommand, panes, layout,
 } from "herdr";
 import {
   MODE_KEY, SEL_KEY, LABS, LAB_SHORT, MOODS, NEEDS_YOU, GOLD, demoCrew, liveCrew, sortCrew,
-  classifyBlocked, ctxColor, cacheColor, fmtTok, isStuck,
+  classifyBlocked, ctxColor, cacheColor, fmtTok, isStuck, MOOD_RANK, MOD, displayName,
 } from "./data.js";
 import { sysMap, loadSysMap, sysMapFor, nodeState, strongest } from "./sysmap.js";
 import { TOTALS_KEY, pollTotals, usagePill, usageHub, setTabPref } from "./usage.js";
@@ -36,6 +36,7 @@ const SECT_KEY = "pixel_crew.inspector.sections.v3"; // v3 = real per-session te
 const TELEM_MS = 12000;
 const KB_EXP_KEY = "pixel_crew.kanban.expanded.v1"; // localStorage: { all: bool, flip: [ids] } (default all compact)
 const KB_DETAIL_H = 124; // expanded ticket drawer height (fixed so height can transition natively)
+const MOODS_KEY = "pixel_crew.moods"; // shared: { blockedKind, stuckMap } from the polling surfaces (topbar reads it)
 const TELEM_KEY = "pixel_crew.telemetry"; // shared: last telemetry.py result (one poller feeds every surface)
 // LIVE usage, in memory only: this mod's read-only telemetry.py (per-session Antigravity transcript.jsonl
 // + Claude Code session logs + statusLine rate_limits tee). Never writes, never network; unknown stays "—".
@@ -71,9 +72,20 @@ const ROOM = {
 const machineLabel = (m) => m ?? "Mac";
 const avatarText = (name) => /^\p{Extended_Pictographic}️?/u.exec(name ?? "")?.[0] ?? ([...(name ?? "")][0]?.toUpperCase() ?? "?");
 
+// Top tab bar palette (Pixel Crew dark).
+const TB = { bg: "#100e1a", tab: "#181528", line: "#2a2445", hover: "#221d38", tile: "#221d38", ink: "#ece9ff", muted: "#9a93bd", dim: "#6f6893", accent: "#8b7cf6" };
+const TB_PANELS_KEY = "pixel_crew.topbar.panels.v1"; // localStorage: space id -> open side panel
+const trunc = (s, n) => { const a = [...String(s ?? "")]; return a.length > n ? `${a.slice(0, n - 1).join("").trimEnd()}…` : a.join(""); };
+function findNode(node, id) {
+  if (node?.id === id) return node;
+  for (const ch of node?.children ?? []) { const f = findNode(ch, id); if (f) return f; }
+  return null;
+}
+
 export default class PixelCrew extends View {
   init(_p, cx) {
     this.width = 0;
+    this.tbScroll = ScrollHandle.new(); // topbar tab strip (must be created in init, not render)
     this.blockedKind = {};
     this.stuckMap = {};
     this.watch = {}; // address -> { text, changedAt, polls } for working agents (in memory only)
@@ -136,7 +148,8 @@ export default class PixelCrew extends View {
     if (this.mode() === "demo") return sortCrew(demoCrew());
     return sortCrew(liveCrew({
       agents: agents(), terminals: terminals(), spaces: spaces(), telem: shared(TELEM_KEY)?.agents ?? null,
-      blockedKind: this.blockedKind, stuckMap: this.stuckMap,
+      blockedKind: { ...(shared(MOODS_KEY)?.blockedKind ?? {}), ...this.blockedKind },
+      stuckMap: { ...(shared(MOODS_KEY)?.stuckMap ?? {}), ...this.stuckMap },
     }));
   }
   selected(list) {
@@ -147,6 +160,8 @@ export default class PixelCrew extends View {
   // Live only: read blocked agents' screens to split permission vs question.
   poll(cx) {
     if (checking() || this.mode() !== "live" || hostWindow()?.visible === false) return;
+    if (this.p().surface === "topbar") { this.pollTelemetry(cx); return; } // moods come from MOODS_KEY
+    this.publishMoods();
     if (this.p().variant === "inspector-v2") this.pollInspector(cx);
     this.pollTelemetry(cx);
     this.pollStuck(cx);
@@ -167,6 +182,13 @@ export default class PixelCrew extends View {
       }
       if (changed) cx.notify();
     });
+  }
+
+  // Share blocked/stuck classification so the topbar needn't read screens itself.
+  publishMoods() {
+    const v = { blockedKind: this.blockedKind, stuckMap: this.stuckMap };
+    const key = JSON.stringify(v);
+    if (key !== this.moodsSent) { this.moodsSent = key; setShared(MOODS_KEY, v); }
   }
 
   // STUCK = 3-rule detector (data.js isStuck), only for *working* agents:
@@ -349,6 +371,7 @@ export default class PixelCrew extends View {
     // Opened bare (palette / mod.open): an overlay for the shown lab.
     if (!p.surface && p.overlay) return this.overlay(list, this.ovVariant());
     switch (p.surface) {
+      case "topbar": return this.topbar(list);
       case "sidebar": return p.variant === "rail-hier" ? this.railHier(list) : this.rail(list);
       case "drawer":
         if (p.variant === "inspector-v2") return this.inspectorV2(list);
@@ -356,6 +379,168 @@ export default class PixelCrew extends View {
       case "overlay": return this.overlay(list, p.variant ?? "hangar");
       default: return this.strip(list, p.variant ?? "flight");
     }
+  }
+
+  // ======================= TOP TAB BAR =======================
+  // Replaces the shipped `tabs` mod in layout block "tabs" (window_drag: true). Everything clickable
+  // stops mouse_down propagation so the bare strip keeps dragging the window; traffic-light padding,
+  // per-space Files/Changes panel memory, wheel switching and window buttons mirror mods/tabs.
+  tbWheel(e) {
+    if (e.delta_lines) { if (e.delta_lines.y) run(e.delta_lines.y > 0 ? "tab.prev" : "tab.next"); return; }
+    const s = this.tbSwipe ??= { acc: 0, steps: 0, at: 0, last: 0 }, now = Date.now();
+    if (e.touch_phase === "started" || now - s.at > 250 || e.delta.y * s.acc < 0) Object.assign(s, { acc: 0, steps: 0 });
+    s.at = now; s.acc += e.delta.y;
+    const need = s.steps ? 60 : 20;
+    if (Math.abs(s.acc) < need || now - s.last < 100) return;
+    s.acc -= Math.sign(s.acc) * need; s.steps++; s.last = now;
+    run(e.delta.y > 0 ? "tab.prev" : "tab.next");
+  }
+
+  tbSyncPanel(space, panel, body, enabled) {
+    if (!space || !panel) return;
+    if (!this.tbPanels) {
+      try { this.tbPanels = JSON.parse(localStorage.getItem(TB_PANELS_KEY) ?? "{}"); } catch {}
+      if (!this.tbPanels || typeof this.tbPanels !== "object" || Array.isArray(this.tbPanels)) this.tbPanels = {};
+    }
+    const now = panel.hidden ? null : body?.active ?? null;
+    if (space.id !== this.tbSpace) {
+      const first = this.tbSpace === undefined;
+      this.tbSpace = space.id; this.tbPending = null;
+      if (!(first && !(space.id in this.tbPanels))) {
+        const stored = this.tbPanels[space.id] ?? null, want = enabled.includes(stored) ? stored : null;
+        if (want !== now) {
+          this.tbPending = { want, until: Date.now() + 1000 };
+          if (want) { run("layout.select", { stack: "panel-body", child: want }); run("layout.show", { id: "panel" }); }
+          else run("layout.hide", { id: "panel" });
+          return;
+        }
+      }
+    }
+    if (this.tbPending) {
+      if (this.tbPending.want !== now && Date.now() < this.tbPending.until) return;
+      this.tbPending = null;
+    }
+    if (this.tbPanels[space.id] === now) return;
+    this.tbPanels[space.id] = now;
+    try { localStorage.setItem(TB_PANELS_KEY, JSON.stringify(this.tbPanels)); } catch {}
+  }
+
+  tbItem(tab, i, ctx) {
+    const { space, shown, active, crewByTab, telemAll } = ctx;
+    const c = crewByTab.get(tab.id) ?? null;
+    const lead = panes().find((p) => p.tab === tab.id && p.program?.agent) ?? panes().find((p) => p.tab === tab.id);
+    const prog = lead?.program;
+    const folders = [space.name, space.folder, lead?.cwd];
+    let name;
+    if (c) name = c.name;
+    else {
+      const raw = tab.named ? tab.name : prog?.name ?? "Terminal";
+      name = displayName({ name: raw, named: tab.named }, null, folders) || raw;
+    }
+    const label = trunc(tab.zoomed ? `${name} Z` : name, 26);
+    const mood = c?.mood ?? (tab.status === "working" ? "working" : tab.status === "done" ? "done" : tab.status === "blocked" ? "permission" : null);
+    const accent = mood ? MOODS[mood]?.color ?? TB.accent : TB.accent;
+    const hovered = this.tbHover === tab.id;
+    const tm = c ? telemAll?.[c.address] : null;
+    const tipText = [
+      `${name}${c ? ` — ${MOODS[c.mood]?.label ?? c.mood}` : ""}`,
+      `Tab name: ${tab.name}${tab.named ? "" : " (auto)"}`,
+      `Terminal: ${c?.address ?? lead?.terminal ?? "—"}`,
+      `Model: ${c ? `${c.model}${c.effort ? ` · ${c.effort}` : ""}` : prog?.name ?? "—"}`,
+      `Context: ${c?.ctx != null ? `${c.ctx.toFixed(0)}%` : "—"}`,
+      `Session: ${tm?.title ?? "—"}`,
+      `Task: ${c?.tasks?.find((t) => t.status === "in_progress")?.title ?? c?.tool ?? "—"}`,
+      `Folder: ${lead?.cwd ?? space.folder ?? "—"}`,
+    ].join("\n");
+    const stop = (_e, cx) => cx.stop_propagation();
+    const icon = c
+      ? div().flex_none().relative().size(24)
+        .child(mascot(c, 22, { pip: false }))
+        .when(!!c.mood, (el) => el.child(image(`${MOD}/sprites/badges/${c.mood}.png`).absolute().right(-4).bottom(-2).size(14)
+          .when(c.mood === "working", (b) => b.loop("opacity", { from: 0.55, to: 1, period: 1800 }))
+          .when(NEEDS_YOU(c.mood) || c.mood === "stuck", (b) => b.loop("opacity", { from: 0.4, to: 1, period: 900 }))))
+      : div().flex_none().size(22).flex().items_center().justify_center().rounded(5).bg(TB.tile)
+        .child(prog?.icon
+          ? (prog.tint ? svg(prog.icon).size(14).text_color(tab.active ? TB.ink : TB.muted) : image(prog.icon).size(14))
+          : div().text_size(11).font_family(PIXEL).text_color(TB.muted).child(">_"));
+    return h_flex().id(`tb-${tab.id}`).relative().h(32).pl(6).pr(hovered || tab.active ? 4 : 10).gap(8).items_center().flex_none()
+      .rounded_t(6).text_size(12.5)
+      .when(i <= active, (el) => el.on_size_change((_s, cx) => { this.tbScroll.scroll_to_item(active); cx.notify(); }))
+      .bg(tab.active ? TB.tab : TB.bg).border_1().border_color(tab.active ? TB.line : TB.bg)
+      .text_color(tab.active ? TB.ink : TB.muted)
+      .hover((st) => st.bg(TB.tab).text_color(TB.ink))
+      .tooltip(tipText)
+      .on_hover((h, cx) => { const v = h ? tab.id : this.tbHover === tab.id ? null : this.tbHover; if (v !== this.tbHover) { this.tbHover = v; cx.notify(); } })
+      .on_mouse_down("left", (e, cx) => { cx.stop_propagation(); this.tbPressed = i; if (e.click_count === 2) run("tab.rename", { id: tab.id }); })
+      .on_mouse_up("left", () => {
+        const from = this.tbPressed; this.tbPressed = null;
+        if (from != null && from !== i) run("tab.move", { id: shown[from].id, index: space.tabs.findIndex((x) => x.id === tab.id) + 1 });
+        else run("tab.select", { id: tab.id });
+      })
+      .on_mouse_down("right", (_e, cx) => { cx.stop_propagation(); openOverlay({ mod: "menu", kind: "popup", width: 200, props: { tab: "tab", target: { id: tab.id, space: space.id } } }); })
+      .child(icon)
+      .child(div().max_w(190).truncate().when(tab.active, (el) => el.font_semibold()).child(label))
+      .when(hovered || tab.active, (el) => el.child(div().id(`tbx-${tab.id}`).flex_none().size(18).flex().items_center().justify_center().rounded(4)
+        .text_size(13).text_color(TB.dim).hover((st) => st.bg(TB.hover).text_color(TB.ink))
+        .tooltip("Close tab").on_mouse_down("left", stop)
+        .on_click((_e, cx) => { cx.stop_propagation(); run("tab.close", { id: tab.id }); }).child("×")))
+      .when(tab.active || (mood && mood !== "idle"), (el) => el.child(div().absolute().left(8).right(8).bottom(0)
+        .h(tab.active ? 2 : 1).rounded_t(1).bg(tab.active ? accent : a8(accent, "88"))));
+  }
+
+  topbar(list) {
+    const space = spaces().find((x) => x.active);
+    const shown = space?.tabs ?? [];
+    const active = shown.findIndex((tab) => tab.active);
+    const sel = shown[active]?.id;
+    if (sel !== this.tbSel || active !== this.tbSelIdx) {
+      this.tbSel = sel; this.tbSelIdx = active;
+      if (active >= 0) this.tbScroll.scroll_to_item(active);
+    }
+    const crewByTab = new Map();
+    for (const c of list) {
+      if (!c.tabId) continue;
+      const cur = crewByTab.get(c.tabId);
+      if (!cur || (MOOD_RANK[c.mood] ?? 0) > (MOOD_RANK[cur.mood] ?? 0)) crewByTab.set(c.tabId, c);
+    }
+    const root = layout(), sidebar = findNode(root, "sidebar"), w = hostWindow();
+    const lightsPad = w?.platform === "macos" && w.titlebar === "none" && !w.fullscreen && root?.traffic_lights
+      ? Math.max(10, (root.traffic_lights[0] + 64) / (Number(settings()?.zoom) || 1) - (sidebar?.hidden ? 0 : sidebar?.size?.px ?? 0))
+      : 10;
+    const panel = findNode(root, "panel"), body = findNode(root, "panel-body");
+    const enabled = shared("workspace.panels") ?? ["files", "changes"];
+    this.tbSyncPanel(space, panel, body, enabled);
+    const stop = (_e, cx) => cx.stop_propagation();
+    const iconBtn = (id, label, tipT, action) => div().id(id).size(26).flex_none().flex().items_center().justify_center().rounded(6)
+      .text_size(16).text_color(TB.dim).hover((st) => st.bg(TB.hover).text_color(TB.ink)).tooltip(tipT)
+      .on_mouse_down("left", stop).on_click(action).child(label);
+    const panelBtn = (id, label, icon) => {
+      const on = panel && !panel.hidden && body?.active === id;
+      return h_flex().id(`tbp-${id}`).h(26).px(8).gap(5).flex_none().items_center().rounded(6).text_size(12)
+        .bg(on ? TB.tab : TB.bg).text_color(on ? TB.ink : TB.muted).when(on, (el) => el.border_1().border_color(TB.line))
+        .hover((st) => st.bg(TB.hover)).on_mouse_down("left", stop)
+        .on_click(() => {
+          if (on) run("layout.hide", { id: "panel" });
+          else { run("layout.select", { stack: "panel-body", child: id }); run("layout.show", { id: "panel" }); }
+        }).child(svg(icon).size(14)).child(label);
+    };
+    const ctx = { space, shown, active, crewByTab, telemAll: shared(TELEM_KEY)?.agents ?? null };
+    return h_flex().id("tb-root").size_full().min_w(0).pr(10).pl(lightsPad).gap(4).items_end().bg(TB.bg)
+      .border_b_1().border_color(TB.line)
+      .on_mouse_up("left", () => { this.tbPressed = null; })
+      .on_scroll_wheel((e) => this.tbWheel(e))
+      .child(h_flex().id("tb-scroll").flex_1().min_w(0).h_full().items_end().gap(2).overflow_x_scroll().track_scroll(this.tbScroll)
+        .on_size_change((_s, cx) => { if (active >= 0) { this.tbScroll.scroll_to_item(active); cx.notify(); } })
+        .children(shown.map((tab, i) => this.tbItem(tab, i, ctx)))
+        .child(div().h(32).flex().items_center().flex_none()
+          .child(iconBtn("tb-new", "+", `New tab in ${space?.name ?? "space"}`, () => run("tab.new", space ? { space: space.id } : {})))))
+      .child(h_flex().h_full().flex_none().gap(3).items_center()
+        .when(enabled.includes("files"), (el) => el.child(panelBtn("files", "Files", "mods/files/file.svg")))
+        .when(enabled.includes("changes"), (el) => el.child(panelBtn("changes", "Changes", "mods/changes/changes.svg")))
+        .when(!!w?.buttons, (el) => el
+          .child(iconBtn("tb-min", "−", "Minimize", () => run("window.minimize")))
+          .child(iconBtn("tb-max", "□", "Maximize", () => run("window.maximize")))
+          .child(iconBtn("tb-close", "×", "Close window", () => run("window.close")))));
   }
 
   // ======================= STATUS STRIPS =======================
