@@ -19,6 +19,34 @@
 
 ---
 
+## Try without risk (1-command trial and revert)
+
+Pixel Crew installs as its **own** layout, `pixel-crew`. Your `main` layout and your other mods are never modified.
+
+**Try it** (install, then switch):
+
+```bash
+git clone https://github.com/SheliVas/herdr-pixel-crew.git && cd herdr-pixel-crew && ./install.sh && herdr-app do layout.switch --name pixel-crew
+```
+
+**Revert anytime** (one command):
+
+```bash
+herdr-app do layout.switch --name main
+```
+
+You can also press `⌘⇧P` and choose **Pixel Crew: Revert to main layout**.
+
+**Uninstall completely:**
+
+```bash
+./uninstall.sh
+```
+
+This switches back to `main` if needed, then removes the mod and the layout.
+
+---
+
 ## Highlights
 
 - **9 pixel mascots, one per agent family:** Claude Opus, Sonnet, Haiku and Fable; Gemini Carbon, Neon and Hydrogen; Grok; and OpenCode. Each has 21 hand-sliced animation frames (198 frames in all, counting the 9 static cutouts).
@@ -54,7 +82,7 @@ You can also open Herdr's **Command Palette** and type **Pixel Crew**.
 3. Copies `mod/pixel-crew` → `mods/pixel-crew` and `layout/pixel-crew.json` → `layouts/pixel-crew.json`.
 4. Runs `herdr-app check` on the installed mod, if `herdr-app` is on your `PATH`.
 
-It never touches your other mods or layouts.
+It never touches your other mods or layouts. Options: `--mod-only` (mod only, no layout) and `--assets-only` (installs nothing; points you to the sprite pack). Run `./install.sh --help` for details.
 
 ### Uninstall
 
@@ -71,8 +99,57 @@ This switches back to the `main` layout if Pixel Crew is active, then removes `m
 | Pixel Crew: Kanban Board | `mod.open` `{ "name": "pixel-crew" }` | Opens the Kanban Board overlay |
 | Pixel Crew: Total Usage | `pixel-crew.usage` | Opens the Total Usage Hub on the Overview tab |
 | Pixel Crew: Usage Insights | `pixel-crew.insights` | Opens the Total Usage Hub on the Insights tab |
+| Pixel Crew: Revert to main layout | `layout.switch` `{ "name": "main" }` | Switches back to your `main` layout |
 
 You can bind any of these in `keys.json`, for example `"alt-u": "pixel-crew:usage"`.
+
+## Use only the parts you want (mix and match)
+
+Every Pixel Crew surface works on its own. To add surfaces to a layout you already use, install only the mod:
+
+```bash
+./install.sh --mod-only     # copies mods/pixel-crew only; no layout is added
+```
+
+Then paste any of these blocks into the `children` of a row or column in your own `layouts/<name>.json`. Herdr hot-reloads the layout when you save it.
+
+**Left Mission Control rail only** (Machine › Workspace › Agent rooms):
+
+```json
+{
+  "id": "pixel-rail", "type": "block", "size": { "px": 296 }, "min": 140,
+  "content": { "mod": "pixel-crew", "props": { "surface": "sidebar", "variant": "rail-hier", "clean": true } }
+}
+```
+
+**Right Agent Inspector only** (mission card, Running Tasks, Usage, System Map):
+
+```json
+{
+  "id": "pixel-inspector", "type": "block", "size": { "px": 360 }, "min": 300, "max": 640,
+  "content": { "mod": "pixel-crew", "props": { "surface": "drawer", "variant": "inspector-v2", "clean": true } }
+}
+```
+
+**Bottom status strip only** (crew counters, Kanban Board button and Total Usage pill):
+
+```json
+{
+  "id": "pixel-strip", "type": "block", "size": { "px": 32 },
+  "content": { "mod": "pixel-crew", "props": { "surface": "status", "variant": "kanban-v2", "usage": true, "clean": true } }
+}
+```
+
+**Usage Hub or Insights overlay on demand:**
+
+```bash
+herdr-app do pixel-crew.usage       # Total Usage Hub, Overview tab
+herdr-app do pixel-crew.insights    # Total Usage Hub, Insights tab
+```
+
+These two commands are handled by the bottom strip, so keep the strip block (above) somewhere in your layout. The Kanban Board overlay needs no surface at all: run `herdr-app do mod.open --name pixel-crew`, or use the palette entry **Pixel Crew: Kanban Board**.
+
+**Sprite asset pack on its own:** [`assets/`](assets/) is plain PNG sprite sheets and cutouts plus a `manifest.json`, and needs no install. Drop it into any app, site or mod. `./install.sh --assets-only` just prints where it lives.
 
 ## Customize
 

@@ -5,6 +5,7 @@
   "palette": [
     { "title": "Pixel Crew: Kanban Board", "command": "mod.open", "args": { "name": "pixel-crew" }, "words": "pixel crew kanban board agents mission control" },
     { "title": "Pixel Crew: Total Usage", "command": "pixel-crew.usage", "words": "pixel crew total usage tokens quota cache" },
-    { "title": "Pixel Crew: Usage Insights", "command": "pixel-crew.insights", "words": "pixel crew usage insights podium models workspaces" }
+    { "title": "Pixel Crew: Usage Insights", "command": "pixel-crew.insights", "words": "pixel crew usage insights podium models workspaces" },
+    { "title": "Pixel Crew: Revert to main layout", "command": "layout.switch", "args": { "name": "main" }, "words": "pixel crew revert main default escape" }
   ]
 }

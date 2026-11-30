@@ -14,4 +14,6 @@ All notable changes to this project are documented here. The format follows
 - Total Usage Hub with an Overview tab (provider cards, cache ring meters, weekly quota) and an Insights tab (competition podium, cache-health findings, range-reactive Hourly, Daily and Weekly charts).
 - `telemetry.py`: a read-only, stdlib-only reader for Claude Code session logs and Antigravity transcripts, plus an optional `statusLine` `rate_limits` tee.
 - `pixel-crew` layout (`"clean": true`), `install.sh` / `uninstall.sh` with automatic backups.
+- Zero-risk trial: the mod installs as its own `pixel-crew` layout, with a **Pixel Crew: Revert to main layout** palette entry for a one-command revert.
+- `install.sh --mod-only` (mod without the layout) and `--assets-only` (prints where the sprite pack lives), plus README mix-and-match snippets for each surface.
 - Reusable 16-bit sprite asset pack (`assets/`) with sheets, cutouts and a `manifest.json` describing every animation.
