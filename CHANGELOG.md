@@ -15,6 +15,13 @@ All notable changes to this project are documented here. The format follows
 ### Changed
 - README rebuilt around the new visuals: quick-jump navigation, an animated 3x3 crew table, the 3-rule `STUCK` detector, a cockpit tour, collapsible mix-and-match snippets (now including the topbar), and the usage-truth rules.
 
+### Fixed
+- Removing `"clean": true` from a block in the shipped `pixel-crew` layout now really brings back the **LIVE | DEMO** toggle. Clean mode used to be forced by the layout name.
+- Docs images: mood badges no longer double up with the mood mark baked into each sprite, pixel labels have even kerning, and the mood portraits share one whole-number scale with nothing clipped.
+
+### Removed
+- `docs/screenshots/mascot-roster.png`, which duplicated `assets/preview.png`.
+
 ## [1.0.0] - 2026-11-30
 
 ### Added

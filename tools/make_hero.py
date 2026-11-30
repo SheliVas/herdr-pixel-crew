@@ -1,11 +1,29 @@
 #!/usr/bin/env python3
 """Regenerate docs/screenshots/hero-banner.png from the mod's own sprites (needs Pillow)."""
 import os
+import json
+
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
+
+from pixelfont import pixel_text
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SPR = os.path.join(ROOT, "mod", "pixel-crew", "sprites")
 OUT = os.path.join(ROOT, "docs", "screenshots", "hero-banner.png")
+ASSETS = os.path.join(ROOT, "assets")
+CHARS = {c["id"]: c for c in json.load(open(os.path.join(ASSETS, "manifest.json")))["characters"]}
+HEADROOM = 15  # native px where each mood's speech-bubble mark is baked in (ui.js crops it too)
+
+
+def body(cid, frame_name, scale):
+    """Native sheet frame without the baked mood mark, trimmed to ink, whole-number upscale."""
+    anim, idx = frame_name.rsplit("_", 1)
+    c = CHARS[cid]
+    sheet = Image.open(os.path.join(ASSETS, c["sheet"])).convert("RGBA")
+    row, cw, ch = c["animations"][anim]["row"], c["cell_w"], c["cell_h"]
+    f = sheet.crop((int(idx) * cw, row * ch + HEADROOM, (int(idx) + 1) * cw, (row + 1) * ch))
+    f = f.crop(f.getbbox())
+    return f.resize((f.width * scale, f.height * scale), Image.NEAREST)
 
 CREW = [  # key, label, mood, frame, ring %
     ("opus_cyber", "OPUS", "working", "working_1", 94),
@@ -22,21 +40,12 @@ MOOD = {"working": "#00d8ff", "permission": "#ff9e3b", "question": "#ff4fd8", "d
         "stuck": "#f43f5e", "stopped": "#a78bfa", "idle": "#64748b"}
 BG, PANEL, INK, DIM, GOLD = "#0d1018", "#121726", "#e2e8f0", "#64748b", "#f5c451"
 W, H = 1800, 720
-CW, CH, GAP = 176, 300, 16
+CW, CH, GAP = 184, 300, 10
 
 
 def rgb(h, a=255):
     h = h.lstrip("#")
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16), a)
-
-
-def pixel_text(text, scale, color):
-    """Render with the tiny bitmap default font, then upscale nearest-neighbour for a 16-bit look."""
-    f = ImageFont.load_default_imagefont() if hasattr(ImageFont, "load_default_imagefont") else ImageFont.load_default()
-    l, t, r, b = f.getbbox(text)
-    im = Image.new("RGBA", (r - l + 2, b - t + 2), (0, 0, 0, 0))
-    ImageDraw.Draw(im).text((1 - l, 1 - t), text, font=f, fill=rgb(color))
-    return im.resize((im.width * scale, im.height * scale), Image.NEAREST)
 
 
 def font(size):
@@ -80,8 +89,9 @@ for i, (key, label, mood, frame, ring) in enumerate(CREW):
     d = ImageDraw.Draw(img)
     d.rounded_rectangle((x, y0, x + CW, y0 + CH), 10, fill=rgb(PANEL), outline=rgb(col), width=3)
     d.rounded_rectangle((x + 6, y0 + 6, x + CW - 6, y0 + CH - 6), 7, outline=rgb(col, 90), width=1)
-    spr = Image.open(os.path.join(SPR, key, f"{frame}.png")).convert("RGBA").resize((160, 160), Image.NEAREST)
-    img.alpha_composite(spr, (x + (CW - 160) // 2, y0 + 8))
+    spr = body(key, frame, 3)  # largest body is 56x50 native -> 168x150, 8-px margin inside the card
+    assert spr.width <= CW - 16 and spr.height <= 156, (key, spr.size)
+    img.alpha_composite(spr, (x + (CW - spr.width) // 2, y0 + 164 - spr.height))
     badge = Image.open(os.path.join(SPR, "badges", f"{mood}.png")).convert("RGBA")
     img.alpha_composite(badge, (x + CW - badge.width + 10, y0 - 12))
     name = pixel_text(label, 2, INK)
@@ -94,7 +104,7 @@ for i, (key, label, mood, frame, ring) in enumerate(CREW):
     pct = pixel_text(f"{ring}%", 2, INK)
     img.alpha_composite(pct, (x + 24 + 26 - pct.width // 2, y0 + CH - 44 - pct.height // 2))
     cw = pixel_text("CACHE", 2, DIM)
-    img.alpha_composite(cw, (x + 86, y0 + CH - 52))
+    img.alpha_composite(cw, (x + 90, y0 + CH - 44 - cw.height // 2))
 
 # footer pills
 d = ImageDraw.Draw(img)

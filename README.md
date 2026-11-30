@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/media/crest.gif" alt="Opus, Gemini Neon and OpenCode pixel mascots working side by side" width="302">
+  <img src="docs/media/crest.gif" alt="Opus, Gemini Neon and OpenCode pixel mascots working side by side" width="322">
 </p>
 
 <h1 align="center">Herdr Pixel Crew</h1>
@@ -76,43 +76,43 @@ without changing my main layout or other mods, switch to it, and tell me the one
 <table>
   <tr>
     <td align="center" width="33%">
-      <img src="docs/media/crew-opus.gif" alt="Opus mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-opus.gif" alt="Opus mascot animation" width="132" height="132"><br>
       <b>Opus</b><br><sub>Claude · cyan cyber-tech</sub><br><sub><i>sparks fly off a soldering pen</i></sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/media/crew-sonnet.gif" alt="Sonnet mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-sonnet.gif" alt="Sonnet mascot animation" width="132" height="132"><br>
       <b>Sonnet</b><br><sub>Claude · amber leather aviator</sub><br><sub><i>scribbles on a flight clipboard</i></sub>
     </td>
     <td align="center" width="33%">
-      <img src="docs/media/crew-haiku.gif" alt="Haiku mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-haiku.gif" alt="Haiku mascot animation" width="132" height="132"><br>
       <b>Haiku</b><br><sub>Claude · lime wind-scout</sub><br><sub><i>the fastest loop in the crew</i></sub>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="docs/media/crew-fable.gif" alt="Fable mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-fable.gif" alt="Fable mascot animation" width="132" height="132"><br>
       <b>Fable</b><br><sub>Claude · violet elder sage</sub><br><sub><i>a lantern staff flickers over an open book</i></sub>
     </td>
     <td align="center">
-      <img src="docs/media/crew-neon.gif" alt="Gemini Neon mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-neon.gif" alt="Gemini Neon mascot animation" width="132" height="132"><br>
       <b>Gemini Neon</b><br><sub>Gemini · neon star wisp</sub><br><sub><i>twinkling stars orbit the hood</i></sub>
     </td>
     <td align="center">
-      <img src="docs/media/crew-carbon.gif" alt="Gemini Carbon mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-carbon.gif" alt="Gemini Carbon mascot animation" width="132" height="132"><br>
       <b>Gemini Carbon</b><br><sub>Gemini · charcoal star wisp</sub><br><sub><i>violet sparks pulse overhead</i></sub>
     </td>
   </tr>
   <tr>
     <td align="center">
-      <img src="docs/media/crew-hydrogen.gif" alt="Gemini Hydrogen mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-hydrogen.gif" alt="Gemini Hydrogen mascot animation" width="132" height="132"><br>
       <b>Gemini Hydrogen</b><br><sub>Gemini · ice-white star wisp</sub><br><sub><i>a gentle frosty hover</i></sub>
     </td>
     <td align="center">
-      <img src="docs/media/crew-grok.gif" alt="Grok mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-grok.gif" alt="Grok mascot animation" width="132" height="132"><br>
       <b>Grok</b><br><sub>Grok · black-hole cosmic imp</sub><br><sub><i>an accretion ring spins in rainbow</i></sub>
     </td>
     <td align="center">
-      <img src="docs/media/crew-opencode.gif" alt="OpenCode mascot animation" width="120" height="120"><br>
+      <img src="docs/media/crew-opencode.gif" alt="OpenCode mascot animation" width="132" height="132"><br>
       <b>OpenCode</b><br><sub>OpenCode / BYOK · mint terminal-cat</sub><br><sub><i>types on a glowing keyboard base</i></sub>
     </td>
   </tr>
@@ -144,7 +144,7 @@ Detection is plain code, with no LLM involved, and runs only for agents that are
 
 | # | Surface | What you get |
 |---|---|---|
-| 1 | **Top Tab Bar** *(new in 1.1)* | Each tab shows its agent's mascot and mood badge, with an underline in the mood color. Auto-named tabs get a readable session title. Hover for model, context %, session title, current task and folder. Double-click to rename, drag to reorder, right-click for the tab menu, scroll to switch. The Files and Changes buttons remember their state per workspace. |
+| 1 | **Top Tab Bar** *(new in 1.1)* | Each tab shows its agent's mascot, mood badge and a readable auto-title. Hover for model, context %, current task and folder. |
 | 2 | **Mission Control Rail** | Machine › Workspace › Agent, drawn as pixel rooms: a studio desk for your Mac, blinking racks for servers, a forge for dev boxes and a portal for cloud VMs. Rooms fold. |
 | 3 | **Agent Inspector** | A mission card (model, effort, skills, current tool, progress chain), the agent's **Running Tasks**, per-session **Usage**, and a **System Map** that lights up the parts of your stack the agent is touching. |
 | 4 | **Kanban Strip + Total Usage Pill** | Live crew counters by mood, a Kanban Board button, and a pill with today's tokens, cache % and weekly quota. |

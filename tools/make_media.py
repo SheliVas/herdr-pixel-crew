@@ -12,6 +12,8 @@ import os
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from pixelfont import pixel_text
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ASSETS = os.path.join(ROOT, "assets")
 SPR = os.path.join(ROOT, "mod", "pixel-crew", "sprites")
@@ -34,6 +36,12 @@ CREW_FILES = {  # output name -> sprite id
     "neon": "gemini_neon", "carbon": "gemini_carbon", "hydrogen": "gemini_hydrogen",
     "grok": "grok_a", "opencode": "opencode",
 }
+ACCENT_OF = {  # model accent for the avatar tile borders
+    "opus_cyber": "#22d3ee", "sonnet_4": "#f59e0b", "haiku_3": "#a3e635", "fable_2": "#a78bfa",
+    "gemini_neon": "#818cf8", "gemini_carbon": "#94a3b8", "gemini_hydrogen": "#7dd3fc",
+    "grok_a": "#f472b6", "opencode": "#34d399",
+}
+TILE_BG, TILE_LINE = "#0f1320", "#2d2850"
 BG, STAGE, PANEL, PANEL2, LINE = "#0b0d14", "#0d1018", "#121726", "#171d2c", "#262d40"
 INK, MUTED, DIM, GOLD, ACCENT = "#e2e8f0", "#94a3b8", "#5b6478", "#f5c451", "#8b7cf6"
 
@@ -65,15 +73,6 @@ def mono(size):
     return _font(["/System/Library/Fonts/Menlo.ttc", "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf"], size)
 
 
-def pixel_text(text, scale, color):
-    """Tiny bitmap font upscaled nearest-neighbour: the 16-bit label look."""
-    f = ImageFont.load_default_imagefont() if hasattr(ImageFont, "load_default_imagefont") else ImageFont.load_default()
-    l, t, r, b = f.getbbox(text)
-    im = Image.new("RGBA", (r - l + 2, b - t + 2), (0, 0, 0, 0))
-    ImageDraw.Draw(im).text((1 - l, 1 - t), text, font=f, fill=rgb(color))
-    return im.resize((im.width * scale, im.height * scale), Image.NEAREST)
-
-
 def paste_pixel(img, text, scale, color, xy, anchor="lt"):
     t = pixel_text(text, scale, color)
     x, y = xy
@@ -94,6 +93,16 @@ def frame(cid, anim, i):
     row = c["animations"][anim]["row"]
     cw, ch = c["cell_w"], c["cell_h"]
     return sheet.crop((i * cw, row * ch, (i + 1) * cw, (row + 1) * ch))
+
+
+HEADROOM = 15  # native px above the head where each mood's speech-bubble mark is baked in
+
+
+def body(cid, anim, i=0):
+    """Frame without the baked mood mark (same crop as the mod's ui.js), trimmed to its ink."""
+    f = frame(cid, anim, i)
+    f = f.crop((0, HEADROOM, f.width, f.height))
+    return f.crop(f.getbbox())
 
 
 def frames(cid, anim):
@@ -173,38 +182,43 @@ def sprite_strip(cid, anim, scale):
 
 
 # ---------------------------------------------------------------- crew GIFs
+def mix(a, b, t):
+    """Blend two hex colours (GIF has no partial alpha, so borders are pre-mixed)."""
+    ca, cb = rgb(a), rgb(b)
+    return "#%02x%02x%02x" % tuple(round(ca[k] * (1 - t) + cb[k] * t) for k in range(3))
+
+
 def crew_gifs():
-    S, SCALE = 120, 2
+    """Each mascot on a dark rounded avatar tile with a 2-px accent border: readable on light and dark."""
+    S, SCALE, PAD = 132, 2, 8
     for name, cid in CREW_FILES.items():
         fr = sprite_strip(cid, "working", SCALE)
+        border = mix(TILE_LINE, ACCENT_OF[cid], 0.55)
         out = []
         for f in fr:
             canvas = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-            canvas.alpha_composite(f, ((S - f.width) // 2, S - 4 - f.height))
+            ImageDraw.Draw(canvas).rounded_rectangle((0, 0, S - 1, S - 1), 18, fill=rgb(TILE_BG), outline=rgb(border), width=2)
+            assert f.width <= S - 2 * PAD and f.height <= S - 2 * PAD, (name, f.size)
+            canvas.alpha_composite(f, ((S - f.width) // 2, S - PAD - f.height))
             out.append(canvas)
         save_gif(os.path.join(OUT, f"crew-{name}.gif"), out, 200)
 
 
 def crest():
-    crew = [("opus_cyber", "#00d8ff"), ("gemini_neon", "#7dd3fc"), ("opencode", "#34d399")]
-    strips = [sprite_strip(c, "working", 2) for c, _ in crew]
-    gap, pad = 18, 8
-    w = sum(s[0].width for s in strips) + gap * (len(strips) - 1) + pad * 2
-    h = max(s[0].height for s in strips) + pad + 10
+    """Opus, Gemini Neon and OpenCode working side by side on a dark rounded pill stage."""
+    crew = ["opus_cyber", "gemini_neon", "opencode"]
+    strips = [sprite_strip(c, "working", 2) for c in crew]
+    gap, padx, pady = 14, 22, 10
+    w = sum(s[0].width for s in strips) + gap * (len(strips) - 1) + padx * 2
+    h = max(s[0].height for s in strips) + pady * 2
     out = []
     for i in range(4):
         canvas = Image.new("RGBA", (w, h), (0, 0, 0, 0))
-        d = ImageDraw.Draw(canvas)
-        x = pad
-        for (cid, col), s in zip(crew, strips):
+        ImageDraw.Draw(canvas).rounded_rectangle((0, 0, w - 1, h - 1), h // 2 - 8, fill=rgb(TILE_BG), outline=rgb(TILE_LINE), width=2)
+        x = padx
+        for s in strips:
             f = s[i % len(s)]
-            base = h - 6
-            # pixel platform: a dashed 2-px floor that scrolls one step per frame
-            for k in range(0, f.width + 8, 6):
-                xx = x - 4 + k + (i * 2) % 6
-                if xx + 3 <= x + f.width + 4:
-                    d.rectangle((xx, base, xx + 3, base + 1), fill=rgb(col))
-            canvas.alpha_composite(f, (x, base - f.height))
+            canvas.alpha_composite(f, (x, h - pady - f.height))
             x += f.width + gap
         out.append(canvas)
     save_gif(os.path.join(OUT, "crest.gif"), out, 200)
@@ -223,23 +237,18 @@ def wrap(text, font, width, draw):
     return lines + [cur]
 
 
-def portrait(img, box, cid, anim, color, badge, fidx=0):
-    """Glowing RPG portrait frame with a mascot inside and the mood badge on the corner."""
+def portrait(img, box, cid, anim, color, badge, fidx=0, scale=2):
+    """Glowing RPG portrait frame: mascot (mark cropped) at a whole-number scale, 8-px margin,
+    centred and bottom-aligned, with the mood badge on the corner."""
     x0, y0, x1, y1 = box
     glow(img, box, color, radius=14, alpha=120, blur=10)
     d = ImageDraw.Draw(img)
     d.rounded_rectangle(box, 10, fill=rgb("#0f1320"), outline=rgb(color), width=3)
     d.rounded_rectangle((x0 + 5, y0 + 5, x1 - 5, y1 - 5), 7, outline=rgb(color, 70), width=1)
-    f = frame(cid, anim, fidx)
-    f = f.crop(f.getbbox())
-    s = 2
-    f = up(f, s)
-    iw, ih = x1 - x0 - 14, y1 - y0 - 14
-    if f.width > iw:
-        f = f.crop(((f.width - iw) // 2, 0, (f.width - iw) // 2 + iw, f.height))
-    if f.height > ih:  # portrait crop: keep head and shoulders
-        f = f.crop((0, 0, f.width, ih))
-    img.alpha_composite(f, (x0 + 7 + (iw - f.width) // 2, y1 - 7 - f.height))
+    f = up(body(cid, anim, fidx), scale)
+    m = 8
+    assert f.width <= x1 - x0 - 2 * m and f.height <= y1 - y0 - 2 * m, (cid, anim, f.size, box)
+    img.alpha_composite(f, (x0 + (x1 - x0 - f.width) // 2, y1 - m - f.height))
     if badge:
         b = Image.open(os.path.join(SPR, "badges", f"{badge}.png")).convert("RGBA")
         b = b.resize((b.width * 3 // 4, b.height * 3 // 4), Image.NEAREST)
@@ -247,7 +256,7 @@ def portrait(img, box, cid, anim, color, badge, fidx=0):
 
 
 def moods_strip():
-    W, H = 1200, 290
+    W, H = 1200, 314
     img = stage(W, H)
     d = ImageDraw.Draw(img)
     paste_pixel(img, "7 LIVE MOODS", 2, GOLD, (24, 18))
@@ -260,22 +269,21 @@ def moods_strip():
     for i, (key, label, col, meaning, cid) in enumerate(MOODS):
         x = m + i * (cw + gap)
         d.rounded_rectangle((x, top, x + cw, H - 18), 12, fill=rgb(PANEL), outline=rgb(LINE), width=1)
-        p = 104
-        px = x + (cw - p) // 2
-        portrait(img, (px, top + 18, px + p, top + 18 + p), cid, key, col, key)
+        pw, ph = 130, 118
+        px = x + (cw - pw) // 2
+        portrait(img, (px, top + 18, px + pw, top + 18 + ph), cid, key, col, key)
         d = ImageDraw.Draw(img)
-        paste_pixel(img, label, 2, col, (x + cw // 2, top + 136), "mt")
-        d.text((x + cw // 2, top + 166), col.upper(), font=hexf, fill=rgb(DIM), anchor="mt")
+        paste_pixel(img, label, 2, col, (x + cw // 2, top + 150), "mt")
+        d.text((x + cw // 2, top + 178), col.upper(), font=hexf, fill=rgb(DIM), anchor="mt")
         for j, line in enumerate(wrap(meaning, body, cw - 18, d)):
-            d.text((x + cw // 2, top + 186 + j * 17), line, font=body, fill=rgb("#cbd5e1"), anchor="mt")
+            d.text((x + cw // 2, top + 198 + j * 17), line, font=body, fill=rgb("#cbd5e1"), anchor="mt")
     img.save(os.path.join(OUT, "moods-strip.png"), optimize=True)
 
 
 # ---------------------------------------------------------------- cockpit schematic
 def head(cid, size, anim="working"):
     """Upper-body crop of a native frame, scaled 1x into a size x size tile."""
-    f = frame(cid, anim, 0)
-    f = f.crop(f.getbbox())
+    f = body(cid, anim)
     s = max(1, size // max(f.width, 1)) if f.width < size // 2 else 1
     f = up(f, s)
     w = min(f.width, size)
@@ -336,8 +344,7 @@ def room(img, box, kind, label, crew):
     paste_pixel(img, label, 1, accent, (x0 + 6, y0 + 5))
     x = x0 + 8
     for cid, mood in crew:
-        f = frame(cid, mood, 0)
-        f = f.crop(f.getbbox())
+        f = body(cid, mood)
         img.alpha_composite(f, (x, fy + 6 - f.height))
         b = Image.open(os.path.join(SPR, "badges", f"{mood}.png")).convert("RGBA").resize((13, 13), Image.NEAREST)
         img.alpha_composite(b, (x + f.width - 8, fy + 6 - f.height - 2))
@@ -416,7 +423,7 @@ def cockpit():
     IX0, IX1 = WX1 - 254, WX1 - 2
     d.rectangle((IX0, RY0, IX1, RY1), fill=rgb("#0f1220"))
     d.line((IX0, RY0, IX0, RY1), fill=rgb(LINE))
-    portrait(img, (IX0 + 14, RY0 + 14, IX0 + 86, RY0 + 86), "opus_cyber", "working", "#00d8ff", "working", 1)
+    portrait(img, (IX0 + 14, RY0 + 14, IX0 + 86, RY0 + 86), "opus_cyber", "working", "#00d8ff", "working", 1, scale=1)
     d = ImageDraw.Draw(img)
     d.text((IX0 + 98, RY0 + 16), "Fix login redirect", font=lab, fill=rgb(INK))
     d.text((IX0 + 98, RY0 + 36), "Opus · high effort", font=small, fill=rgb(MUTED))
@@ -513,9 +520,10 @@ def cockpit():
         for j, (cid, mood) in enumerate(cards):
             y0 = 114 + j * 92
             d.rounded_rectangle((cx + 5, y0, cx + colw - 5, y0 + 84), 6, fill=rgb("#151a29"), outline=rgb(col, 150))
-            f = frame(cid, mood, 0)
-            f = f.crop(f.getbbox())
+            f = body(cid, mood)
             img.alpha_composite(f, (cx + (colw - f.width) // 2, y0 + 56 - f.height))
+            bd = Image.open(os.path.join(SPR, "badges", f"{mood}.png")).convert("RGBA").resize((13, 13), Image.NEAREST)
+            img.alpha_composite(bd, (cx + colw - 20, y0 + 5))
             d = ImageDraw.Draw(img)
             d.rounded_rectangle((cx + 12, y0 + 62, cx + colw - 12, y0 + 66), 2, fill=rgb("#2a3350"))
             d.rounded_rectangle((cx + 12, y0 + 72, cx + 12 + (colw - 24) * 2 // 3, y0 + 76), 2, fill=rgb("#222a3d"))
@@ -527,12 +535,11 @@ def cockpit():
         d.rounded_rectangle((x, 362, x + 76, 382), 6, fill=rgb("#221d38" if on else "#121726"),
                             outline=rgb(ACCENT if on else LINE))
         d.text((x + 38, 372), t, font=small, fill=rgb(INK if on else MUTED), anchor="mm")
-    for k, (lbl, pct) in enumerate([("Claude", 94), ("Gemini", 83), ("BYOK", 58)]):
-        x = OX0 + 196 + k * 0  # rings stack on the right
     rx = OX1 - 122
-    for k, (lbl, pct) in enumerate([("Claude", 94), ("Gemini", 83), ("BYOK", 58)]):
+    for k, pct in enumerate([94, 95, 93]):
         x = rx + k * 36
         ring(img, pct, 32, (x, 356))
+        paste_pixel(img, f"{pct}%", 1, INK, (x + 16, 372), "mm")
     d = ImageDraw.Draw(img)
     d.text((rx + 52, 396), "cache hit % by provider", font=tiny, fill=rgb(DIM), anchor="mm")
     # podium
@@ -543,8 +550,7 @@ def cockpit():
         x = px0 + k * (sw + 4)
         d.rectangle((x, base - sh, x + sw, base), fill=rgb("#171d2c"), outline=rgb(col))
         paste_pixel(img, str(place), 2, col, (x + sw // 2, base - sh // 2), "mm")
-        f = frame(cid, "done" if place == 1 else "working", 0)
-        f = f.crop(f.getbbox())
+        f = body(cid, "working")
         img.alpha_composite(f, (x + (sw - f.width) // 2, base - sh - f.height))
         d = ImageDraw.Draw(img)
     # range chips + chart
@@ -560,7 +566,7 @@ def cockpit():
         x = gx0 + k * bw
         d.rectangle((x + 2, base - h, x + bw - 3, base), fill=rgb("#8b7cf6" if k != 5 else "#00d8ff"))
     d.line((gx0, base + 1, OX1 - 16, base + 1), fill=rgb("#3a4358"))
-    d.text(((OX0 + OX1) // 2, 528), "Tokens · cache · weekly %   ·   never invented $", font=small, fill=rgb(MUTED), anchor="mm")
+    d.text(((OX0 + OX1) // 2, 528), "Tokens · cache · weekly %   ·   no invented $", font=small, fill=rgb(MUTED), anchor="mm")
     d.text(((OX0 + OX1) // 2, 552), "Competition podium · range-reactive charts", font=tiny, fill=rgb(DIM), anchor="mm")
     d.text(((OX0 + OX1) // 2, 576), "pixel-crew.usage  ·  pixel-crew.insights", font=mono(11), fill=rgb("#7dd3fc"), anchor="mm")
 

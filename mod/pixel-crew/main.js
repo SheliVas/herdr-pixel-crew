@@ -132,8 +132,8 @@ export default class PixelCrew extends View {
 
   // --- state ---
   p() { return props() ?? {}; }
-  // Shipped layout `pixel-crew` (or props.clean): always LIVE, no lab chrome.
-  clean() { return this.p().clean === true || this.labName() === "pixel-crew"; }
+  // props.clean: always LIVE, no lab chrome (the shipped layout sets it on every block).
+  clean() { return this.p().clean === true; }
   mode() { if (this.clean()) return "live"; const s = shared(MODE_KEY); return s === "live" || s === "demo" ? s : this.localMode ?? "demo"; }
   setMode(k, cx) {
     this.localMode = k;
