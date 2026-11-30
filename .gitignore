@@ -1,0 +1,16 @@
+# OS / editor
+.DS_Store
+*.swp
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# Herdr editor typings (generated locally by Herdr; not part of this repo)
+mod/pixel-crew/gpui-kit.d.ts
+mod/pixel-crew/jsconfig.json
+
+# Local overrides
+*.local.json

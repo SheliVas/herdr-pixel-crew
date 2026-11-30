@@ -1,0 +1,639 @@
+{
+  "name": "Herdr Pixel Crew",
+  "version": "1.1.0",
+  "pixel_art": true,
+  "moods": [
+    "working",
+    "idle",
+    "permission",
+    "question",
+    "stuck",
+    "done",
+    "stopped"
+  ],
+  "note": "All coordinates in native pixels. Scale by integer factors with nearest-neighbour filtering.",
+  "layout": "One animation per row, frames left-to-right, uniform cells per character.",
+  "characters": [
+    {
+      "id": "opus_cyber",
+      "name": "Opus",
+      "role": "Cyberpunk Technician",
+      "sheet": "sheets/opus_cyber_sheet.png",
+      "cutout": "cutouts/opus_cyber.png",
+      "cell_w": 61,
+      "cell_h": 64,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 63,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 43,
+      "sprite_h": 45,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 5.88,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "sonnet_4",
+      "name": "Sonnet",
+      "role": "Sherpa-Leather Aviator",
+      "sheet": "sheets/sonnet_4_sheet.png",
+      "cutout": "cutouts/sonnet_4.png",
+      "cell_w": 54,
+      "cell_h": 65,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 64,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 36,
+      "sprite_h": 46,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 7.14,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "haiku_3",
+      "name": "Haiku",
+      "role": "Lime Wind-Scout",
+      "sheet": "sheets/haiku_3_sheet.png",
+      "cutout": "cutouts/haiku_3.png",
+      "cell_w": 62,
+      "cell_h": 66,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 65,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 44,
+      "sprite_h": 47,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 9.09,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "fable_2",
+      "name": "Fable",
+      "role": "Bearded Elder Clawd Sage",
+      "sheet": "sheets/fable_2_sheet.png",
+      "cutout": "cutouts/fable_2.png",
+      "cell_w": 59,
+      "cell_h": 69,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 68,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 41,
+      "sprite_h": 50,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 4.55,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "gemini_carbon",
+      "name": "Gemini Carbon",
+      "role": "Hooded Star Wisp",
+      "sheet": "sheets/gemini_carbon_sheet.png",
+      "cutout": "cutouts/gemini_carbon.png",
+      "cell_w": 48,
+      "cell_h": 62,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 61,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 30,
+      "sprite_h": 43,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 5.0,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      },
+      "working_hover_px": [
+        1,
+        2,
+        3,
+        2
+      ]
+    },
+    {
+      "id": "gemini_neon",
+      "name": "Gemini Neon",
+      "role": "Hooded Star Wisp",
+      "sheet": "sheets/gemini_neon_sheet.png",
+      "cutout": "cutouts/gemini_neon.png",
+      "cell_w": 47,
+      "cell_h": 60,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 59,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 29,
+      "sprite_h": 41,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 5.88,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      },
+      "working_hover_px": [
+        1,
+        2,
+        3,
+        2
+      ]
+    },
+    {
+      "id": "gemini_hydrogen",
+      "name": "Gemini Hydrogen",
+      "role": "Hooded Star Wisp",
+      "sheet": "sheets/gemini_hydrogen_sheet.png",
+      "cutout": "cutouts/gemini_hydrogen.png",
+      "cell_w": 48,
+      "cell_h": 62,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 61,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 30,
+      "sprite_h": 43,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 5.26,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      },
+      "working_hover_px": [
+        1,
+        2,
+        3,
+        2
+      ]
+    },
+    {
+      "id": "grok_a",
+      "name": "Grok",
+      "role": "Black-Hole Cosmic Imp",
+      "sheet": "sheets/grok_a_sheet.png",
+      "cutout": "cutouts/grok_a.png",
+      "cell_w": 63,
+      "cell_h": 63,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 62,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 45,
+      "sprite_h": 44,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 7.69,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    },
+    {
+      "id": "opencode",
+      "name": "OpenCode",
+      "role": "Terminal-Cat",
+      "sheet": "sheets/opencode_sheet.png",
+      "cutout": "cutouts/opencode.png",
+      "cell_w": 46,
+      "cell_h": 62,
+      "columns": 4,
+      "rows": 8,
+      "foot_y": 61,
+      "sprite_x": 6,
+      "sprite_y": 18,
+      "sprite_w": 28,
+      "sprite_h": 43,
+      "animations": {
+        "working": {
+          "row": 0,
+          "frames": 4,
+          "fps": 12.5,
+          "loop": true
+        },
+        "blink": {
+          "row": 1,
+          "frames": 1,
+          "fps": 7,
+          "loop": false,
+          "note": "Closed-eye copy of working_0 (same geometry). Show it in place of the working frame for ~140 ms every ~3.2 s."
+        },
+        "permission": {
+          "row": 2,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "question": {
+          "row": 3,
+          "frames": 2,
+          "fps": 2,
+          "loop": true
+        },
+        "idle": {
+          "row": 4,
+          "frames": 4,
+          "fps": 1.4,
+          "loop": true
+        },
+        "stuck": {
+          "row": 5,
+          "frames": 4,
+          "fps": 4,
+          "loop": true
+        },
+        "done": {
+          "row": 6,
+          "frames": 2,
+          "fps": 4,
+          "loop": true
+        },
+        "stopped": {
+          "row": 7,
+          "frames": 2,
+          "fps": 6,
+          "loop": true
+        }
+      }
+    }
+  ]
+}

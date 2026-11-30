@@ -1,0 +1,41 @@
+{
+  "title": "Full-Stack App",
+  "groups": [
+    {
+      "label": "COCKPITS",
+      "nodes": [
+        { "id": "frontend", "name": "Frontend", "color": "#a78bfa", "host": "web-app", "sub": "UI · pages · components",
+          "match": "src/(app|components|pages)/|frontend/|\\bweb/|\\.(tsx|jsx|vue|svelte|css)\\b|vite\\.config|next\\.config",
+          "home": "web|front|ui|site" },
+        { "id": "docs", "name": "Docs", "color": "#38bdf8", "host": "repo", "sub": "README · guides · changelog",
+          "match": "\\bdocs?/|readme|changelog|\\.mdx?\\b" }
+      ]
+    },
+    {
+      "label": "CORE",
+      "nodes": [
+        { "id": "api", "name": "API", "color": "#34d399", "host": "api-server", "sub": "Routes · controllers · OpenAPI",
+          "match": "\\bapi/|routes?/|controllers?/|openapi|graphql|server\\.(js|ts|py|go)\\b",
+          "home": "api|backend|server" },
+        { "id": "auth", "name": "Auth", "color": "#4ade80", "host": "api-server", "sub": "Sessions · OAuth · JWT",
+          "match": "\\bauth[/._-]|session\\.(ts|js|py)|oauth|\\bjwt\\b|login\\." },
+        { "id": "database", "name": "Database", "color": "#2dd4bf", "host": "db", "sub": "Schema · migrations · SQL",
+          "match": "migrations?/|schema\\.(sql|prisma)|\\.sql\\b|postgres|\\bpsql\\b|mysql|sqlite|prisma" },
+        { "id": "queue", "name": "Queue", "color": "#a3e635", "host": "broker", "sub": "Jobs · retries · broker",
+          "match": "\\bqueue|jobs?\\.ya?ml|redis|rabbitmq|kafka|\\bsqs\\b|celery|bullmq" }
+      ]
+    },
+    {
+      "label": "RUNTIME & QA",
+      "nodes": [
+        { "id": "worker", "name": "Worker", "color": "#fbbf24", "host": "worker-svc", "sub": "Background jobs · cron",
+          "match": "worker/|workers?\\.(py|ts|js)|\\bcron|scheduler",
+          "home": "worker|jobs" },
+        { "id": "tests", "name": "Tests", "color": "#fb7185", "host": "ci", "sub": "Unit · integration · e2e",
+          "match": "pytest|\\bjest\\b|vitest|npm (run )?test|go test|cargo test|\\btests?/|\\.(spec|test)\\.|playwright" },
+        { "id": "infra", "name": "Infra", "color": "#93c5fd", "host": "cloud", "sub": "Docker · CI · deploy",
+          "match": "docker|compose|terraform|kubectl|helm|\\.github/workflows|nginx" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] - 2026-11-30
+
+### Added
+- `pixel-crew` Herdr mod with 9 animated 16-bit mascots (Claude Opus, Sonnet, Haiku and Fable; Gemini Carbon, Neon and Hydrogen; Grok; OpenCode). Includes 198 mascot frames, 7 mood badges and 22 cache ring gauges.
+- 7 moods (`working`, `permission`, `question`, `stuck`, `stopped`, `done`, `idle`), each with a glowing RPG portrait frame and a pixel corner badge.
+- Mission Control rail: a Machine › Workspace › Agent hierarchy drawn as themed pixel rooms.
+- Agent Inspector with a mission card, Running Tasks, per-session Usage, and a customizable System Map read from `sysmap.json`.
+- Kanban Board overlay with compact cards and an *Expand all* mode.
+- Total Usage Hub with an Overview tab (provider cards, cache ring meters, weekly quota) and an Insights tab (competition podium, cache-health findings, range-reactive Hourly, Daily and Weekly charts).
+- `telemetry.py`: a read-only, stdlib-only reader for Claude Code session logs and Antigravity transcripts, plus an optional `statusLine` `rate_limits` tee.
+- `pixel-crew` layout (`"clean": true`), `install.sh` / `uninstall.sh` with automatic backups.
+- Reusable 16-bit sprite asset pack (`assets/`) with sheets, cutouts and a `manifest.json` describing every animation.
